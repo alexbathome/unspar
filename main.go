@@ -36,16 +36,16 @@ func main() {
 		Short: "Convert between sparse files and the unsparsed format",
 		Long: `Convert between sparse files and the unsparsed format.
 
-By default the input is a sparse file, which is written to the output file in the unsparsed format (the sparse file with its holes removed). With -s the input is an unsparsed file, which is written to the output file as a sparse file.`,
-		Example: `  # unsparse a sparse file
-  unspar sparsedfile unsparsedfile
+By default unspar writes the unsparsed format. It records the apparent size and the offsets and contents of data regions, without storing the holes. Use -s to restore a sparse file from the unsparsed format.`,
+		Example: `  # convert a sparse file to the unsparsed format
+  unspar file.sparse file.unsparse
 
-  # sparse an unsparsed file
-  unspar unsparsedfile sparsedfile -s
+  # restore a sparse file from the unsparsed format
+  unspar -s file.unsparse restored.sparse
 
   # try the magic(5) rules with file(1)
   unspar --magic > unspar.magic
-  file -m unspar.magic unsparsedfile
+  file -m unspar.magic file.unsparse
 
   # view the man page
   unspar --man | mandoc -a`,
@@ -75,9 +75,9 @@ By default the input is a sparse file, which is written to the output file in th
 			return runUnsparse(args[0], args[1], force)
 		},
 	}
-	cmd.Flags().BoolVarP(&sparse, "sparse", "s", false, "convert an unsparsed file back into a sparse file")
+	cmd.Flags().BoolVarP(&sparse, "sparse", "s", false, "restore a sparse file from the unsparsed format")
 
-	cmd.Flags().BoolVarP(&force, "force", "f", false, "overwrite an existing output file, and unsparse input that has no holes")
+	cmd.Flags().BoolVarP(&force, "force", "f", false, "allow overwriting an existing output file and converting input without holes")
 
 	cmd.Flags().BoolVar(&displayMagic, "magic", false, "print the magic(5) rules for the unsparsed format to stdout")
 	cmd.Flags().BoolVar(&displayMan, "man", false, "print the man page to stdout")
@@ -131,7 +131,7 @@ func runSparse(inPath, outPath string, force bool) error {
 	defer in.Close()
 
 	if err := validateUnsparsed(in); err != nil {
-		return fmt.Errorf("%s is not a valid unsparsed file: %w", inPath, err)
+		return fmt.Errorf("%s is not in the unsparsed format: %w", inPath, err)
 	}
 	if _, err := in.Seek(0, io.SeekStart); err != nil {
 		return err
