@@ -289,13 +289,13 @@ func TestGuards(t *testing.T) {
 			input:    text,
 			force:    true,
 			existing: []byte("precious"),
-			wantErr:  "not a valid unsparsed file",
+			wantErr:  "not in the unsparsed format",
 		},
 		{
 			name:    "-s on trailing garbage",
 			sparse:  true,
 			input:   append(unsparsed(2, offset(0), []byte("ab")), 1, 2, 3),
-			wantErr: "not a valid unsparsed file",
+			wantErr: "not in the unsparsed format",
 		},
 		{
 			name:    "-s on an old-format file with no magic",
@@ -319,7 +319,7 @@ func TestGuards(t *testing.T) {
 			name:    "-s on a short extent",
 			sparse:  true,
 			input:   unsparsed(10, offset(0), []byte("abcdef"))[:headerLen+16+3],
-			wantErr: "not a valid unsparsed file",
+			wantErr: "not in the unsparsed format",
 		},
 	}
 
@@ -428,7 +428,7 @@ func TestFileMagic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("file: %v\n%s", err, out)
 	}
-	want := "Unsparse sparse file data, version 1, apparent size 1073741824 bytes"
+	want := "unsparsed format, version 1, apparent size 1073741824 bytes"
 	if got := strings.TrimSpace(string(out)); got != want {
 		t.Errorf("file output = %q, want %q", got, want)
 	}
@@ -438,7 +438,7 @@ func TestFileMagic(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _ = exec.Command(filePath, "-b", "-m", "unspar.magic", path).CombinedOutput()
-	if strings.Contains(string(out), "Unsparsed") {
+	if strings.Contains(string(out), "unsparsed format") {
 		t.Errorf("file matched a file with no magic: %q", out)
 	}
 }

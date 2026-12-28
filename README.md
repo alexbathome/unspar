@@ -1,8 +1,11 @@
-# unspar 
+# unspar
 
-`unspar` is a CLI tool to re-format sparse files to a regular (non-sparse) file. 
+`unspar` converts sparse files to and from the **unsparsed format**. This
+format stores the file's apparent size and the offsets and contents of its
+data regions, without storing the holes.
 
-This is especially useful if you need to move sparse files through tools, or systems that do not correctly implement the sparse file format. (e.g [Go's tar.Writer](https://github.com/golang/go/issues/13548))
+Use it to move sparse files through tools that do not preserve holes, such as
+[Go's tar.Writer](https://github.com/golang/go/issues/13548).
 
 ## Installation
 
@@ -10,53 +13,26 @@ This is especially useful if you need to move sparse files through tools, or sys
 go install github.com/alexbathome/unspar@latest
 ```
 
-## Usage 
+## Usage
 
-Create an unsparse file: 
+Convert a sparse file to the unsparsed format:
+
 ```bash
 unspar file.sparse file.unsparse
 ```
 
-Create a sparse file from an unsparse file:
+Restore a sparse file from the unsparsed format:
+
 ```bash
-unspar -s file.unsparse file.sparse
+unspar -s file.unsparse restored.sparse
 ```
 
+To identify the unsparsed format with `file(1)`, save the bundled magic rules:
+
+```bash
+unspar --magic > unspar.magic
+file -m unspar.magic file.unsparse
 ```
-UNSPAR(1)    Convert between sparse files and the unsparsed format   UNSPAR(1)
 
-NAME
-       unspar - Convert between sparse files and the unsparsed format
-
-SYNOPSIS
-       unspar [options...] [argument...]
-
-DESCRIPTION
-       Convert between sparse files and the unsparsed format.
-
-       By default the input is a sparse file, which is written to the output
-       file in the unsparsed format (the sparse file with its holes removed).
-       With -s the input is an unsparsed file, which is written to the output
-       file as a sparse file.
-
-OPTIONS
-       --f --force
-	      overwrite an existing output file, and unsparse input that has
-	      no holes
-
-       --h --help
-	      help for unspar
-
-       --magic
-	      print the magic(5) rules for the unsparsed format to stdout
-
-       --man  print the man page to stdout
-
-       --s --sparse
-	      convert an unsparsed file back into a sparse file
-
-       --v --version
-	      version for unspar
-
-unspar				  2026-10-19			     UNSPAR(1)
-```
+Run `unspar --help` for all options or `unspar --man | mandoc -a` to read
+the generated man page.
