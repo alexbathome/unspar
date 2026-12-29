@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/alexbathome/unsparse"
 	"github.com/charmbracelet/fang"
@@ -23,12 +24,11 @@ import (
 //go:embed unspar.magic
 var magicRules string
 
-func main() {
+func newRootCmd() *cobra.Command {
 	var (
 		sparse, force bool
 		displayMagic  bool
 		displayMan    bool
-		theme         = fang.WithColorSchemeFunc(fang.AnsiColorScheme)
 	)
 
 	cmd := &cobra.Command{
@@ -66,7 +66,7 @@ By default the input is a sparse file, which is written to the output file in th
 				if err != nil {
 					return err
 				}
-				_, err = io.WriteString(cmd.OutOrStdout(), page.Build(roff.NewDocument()))
+				_, err = io.WriteString(cmd.OutOrStdout(), page.Build(manDocument{roff.NewDocument()}))
 				return err
 			}
 			if sparse {
@@ -82,17 +82,31 @@ By default the input is a sparse file, which is written to the output file in th
 	cmd.Flags().BoolVar(&displayMagic, "magic", false, "print the magic(5) rules for the unsparsed format to stdout")
 	cmd.Flags().BoolVar(&displayMan, "man", false, "print the man page to stdout")
 	cmd.MarkFlagsMutuallyExclusive("magic", "man")
+	return cmd
+}
 
+func main() {
 	if err := fang.Execute(
 		context.Background(),
-		cmd,
+		newRootCmd(),
 		fang.WithoutCompletions(),
 		fang.WithErrorHandler(errorHandler),
 		fang.WithoutManpage(), // replaced by --man
-		theme,
+		fang.WithColorSchemeFunc(fang.AnsiColorScheme),
 	); err != nil {
 		os.Exit(1)
 	}
+}
+
+// Mango uses the long flag's prefix for both names of a pflag option.
+// Fix just the bold "--x --long" heading before roff formats it.
+type manDocument struct{ *roff.Document }
+
+func (doc manDocument) TextBold(text string) {
+	if short, _, ok := strings.Cut(text, " --"); ok && len(short) == 3 && strings.HasPrefix(short, "--") {
+		text = text[1:]
+	}
+	doc.Document.TextBold(text)
 }
 
 // errorHandler wraps fang's default handler, dropping its error text

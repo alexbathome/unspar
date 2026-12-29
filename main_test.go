@@ -14,6 +14,23 @@ import (
 	"github.com/alexbathome/unsparse"
 )
 
+func TestManPageFlags(t *testing.T) {
+	cmd := newRootCmd()
+	cmd.Version = "test" // normally set by fang
+	cmd.SetArgs([]string{"--man"})
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, flags := range []string{"-f --force", "-s --sparse", "-h --help", "-v --version", "--magic", "--man"} {
+		if !strings.Contains(out.String(), `\fB`+flags+`\fP`) {
+			t.Errorf("missing option heading %q in man page", flags)
+		}
+	}
+}
+
 // unsparsed builds the unsparsed format: the header followed by
 // (offset, data) extents.
 func unsparsed(size int64, extents ...[]byte) []byte {
